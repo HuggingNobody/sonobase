@@ -45,3 +45,46 @@ def mel_to_hz(mels: Array | float, *, htk: bool = False) -> Array:
         freqs,
     )
     return freqs
+
+
+def mel_filterbank(
+    sample_rate: int,
+    n_fft: int,
+    n_mels: int,
+    f_min: float = 0.0,
+    f_max: float | None = None,
+    *,
+    htk: bool = False,
+    norm: str | None = "slaney",
+) -> Array:
+    """Build a ``(n_mels, n_freq)`` triangular mel filterbank.
+
+    Each row is a triangular filter spanning three adjacent mel points. With
+    ``norm="slaney"`` filters are area-normalised so that wide (high-frequency)
+    filters do not dominate the projected energy.
+    """
+
+    if f_max is None:
+        f_max = sample_rate / 2.0
+    if not 0.0 <= f_min < f_max:
+        raise ValueError("require 0 <= f_min < f_max")
+
+    n_freq = n_fft // 2 + 1
+    fft_freqs = np.linspace(0.0, sample_rate / 2.0, n_freq)
+
+    mel_points = np.linspace(hz_to_mel(f_min, htk=htk), hz_to_mel(f_max, htk=htk), n_mels + 2)
+    hz_points = mel_to_hz(mel_points, htk=htk)
+
+    fb = np.zeros((n_mels, n_freq), dtype=np.float64)
+    fdiff = np.diff(hz_points)
+    ramps = hz_points[:, None] - fft_freqs[None, :]
+    for i in range(n_mels):
+        lower = -ramps[i] / fdiff[i]
+        upper = ramps[i + 2] / fdiff[i + 1]
+        fb[i] = np.maximum(0.0, np.minimum(lower, upper))
+
+    if norm == "slaney":
+        enorm = 2.0 / (hz_points[2 : n_mels + 2] - hz_points[:n_mels])
+        fb *= enorm[:, None]
+
+    return fb.astype(np.float32)
