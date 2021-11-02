@@ -134,3 +134,33 @@ def mixup(
         spec_b, dtype=np.float32
     )
     return mixed.astype(np.float32), lam
+
+
+class Compose:
+    """Apply a sequence of transforms left to right."""
+
+    def __init__(self, transforms: list[Transform]) -> None:
+        self.transforms = list(transforms)
+
+    def __call__(self, spec: Array) -> Array:
+        for transform in self.transforms:
+            spec = transform(spec)
+        return spec
+
+    def __len__(self) -> int:
+        return len(self.transforms)
+
+    def __repr__(self) -> str:
+        inner = ", ".join(type(t).__name__ for t in self.transforms)
+        return f"Compose([{inner}])"
+
+
+__all__ = [
+    "Compose",
+    "Gain",
+    "GaussianNoise",
+    "SpecAugment",
+    "TimeShift",
+    "Transform",
+    "mixup",
+]
