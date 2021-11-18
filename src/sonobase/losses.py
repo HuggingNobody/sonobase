@@ -49,3 +49,39 @@ def info_nce(z1: Array, z2: Array, temperature: float = 0.2) -> float:
 
 # SimCLR's NT-Xent is the same objective under a different name.
 nt_xent = info_nce
+
+
+def masked_reconstruction_loss(
+    pred: Array,
+    target: Array,
+    mask: Array,
+    *,
+    normalize_target: bool = False,
+) -> float:
+    """Mean-squared reconstruction error over *masked* patches only.
+
+    ``pred`` and ``target`` are ``(..., patch_dim)`` patch features; ``mask`` is
+    a boolean array over the leading dims where ``True`` marks a patch the model
+    had to reconstruct. With ``normalize_target`` the per-patch mean/variance is
+    removed from the target first (MAE's ``norm_pix_loss``).
+    """
+
+    pred = np.asarray(pred, dtype=np.float64)
+    target = np.asarray(target, dtype=np.float64)
+    if pred.shape != target.shape:
+        raise ValueError("pred and target must have the same shape")
+
+    if normalize_target:
+        mean = target.mean(axis=-1, keepdims=True)
+        var = target.var(axis=-1, keepdims=True)
+        target = (target - mean) / np.sqrt(var + 1e-6)
+
+    per_patch = ((pred - target) ** 2).mean(axis=-1)
+    mask = np.asarray(mask, dtype=bool)
+    denom = int(mask.sum())
+    if denom == 0:
+        return 0.0
+    return float((per_patch * mask).sum() / denom)
+
+
+__all__ = ["info_nce", "masked_reconstruction_loss", "nt_xent"]
