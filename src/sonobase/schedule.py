@@ -47,9 +47,7 @@ class WarmupCosineSchedule:
         self.min_lr = min_lr
 
     def value(self, step: int) -> float:
-        return warmup_cosine(
-            step, self.warmup_steps, self.max_steps, self.base_lr, self.min_lr
-        )
+        return warmup_cosine(step, self.warmup_steps, self.max_steps, self.base_lr, self.min_lr)
 
     def __call__(self, step: int) -> float:
         return self.value(step)

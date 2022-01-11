@@ -17,7 +17,9 @@ from sonobase.config import MaskConfig
 from sonobase.types import Array
 
 
-def patch_grid_shape(spec_shape: tuple[int, ...], patch_freq: int, patch_time: int) -> tuple[int, int]:
+def patch_grid_shape(
+    spec_shape: tuple[int, ...], patch_freq: int, patch_time: int
+) -> tuple[int, int]:
     """Return ``(n_freq_patches, n_time_patches)`` for a spectrogram shape."""
     freq, time = spec_shape[-2], spec_shape[-1]
     if freq % patch_freq != 0 or time % patch_time != 0:
@@ -165,7 +167,9 @@ class TimeFrequencyMask:
         mask = np.zeros(grid, dtype=bool)
         # Split the budget between rows and columns.
         n_rows = int(self.rng.integers(0, nf + 1))
-        rows = self.rng.choice(nf, size=n_rows, replace=False) if n_rows else np.array([], dtype=int)
+        rows = (
+            self.rng.choice(nf, size=n_rows, replace=False) if n_rows else np.array([], dtype=int)
+        )
         mask[rows, :] = True
         target = _masked_count(nf * nt, self.mask_ratio)
         cols_order = self.rng.permutation(nt)

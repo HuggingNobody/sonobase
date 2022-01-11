@@ -30,7 +30,9 @@ def test_specaugment_does_not_mutate_input(spec):
 
 
 def test_specaugment_masks_something(spec):
-    aug = SpecAugment(freq_mask_param=16, time_mask_param=16, mask_value=0.0, rng=np.random.default_rng(2))
+    aug = SpecAugment(
+        freq_mask_param=16, time_mask_param=16, mask_value=0.0, rng=np.random.default_rng(2)
+    )
     out = aug(spec)
     assert np.any(out == 0.0)
 
