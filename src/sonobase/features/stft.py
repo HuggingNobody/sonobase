@@ -43,7 +43,7 @@ def frame_signal(
     if hop_length < 1:
         raise ValueError("hop_length must be positive")
     if center:
-        signal = np.pad(signal, frame_length // 2, mode=pad_mode)
+        signal = np.pad(signal, frame_length // 2, mode=pad_mode)  # type: ignore[call-overload]
     windows = np.lib.stride_tricks.sliding_window_view(signal, frame_length)
     return np.ascontiguousarray(windows[::hop_length])
 

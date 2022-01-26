@@ -24,7 +24,7 @@ class Registry(Generic[T]):
         self,
         name: str,
         factory: Callable[..., T] | None = None,
-    ) -> Callable[..., T]:
+    ) -> Callable[..., T] | Callable[[Callable[..., T]], Callable[..., T]]:
         """Register ``factory`` under ``name``.
 
         Usable directly (``reg.register("x", f)``) or as a decorator
