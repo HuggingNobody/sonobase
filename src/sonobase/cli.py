@@ -1,8 +1,8 @@
 """Command-line interface for sonobase.
 
-Subcommands are added incrementally; ``info`` prints the package version and the
-default configuration as JSON. The parser is split out from :func:`main` so it
-can be unit-tested directly.
+``info`` / ``features`` / ``mask-demo`` only need the NumPy core; ``pretrain-*``
+and ``extract`` require the optional ``torch`` extra and import it lazily. The
+parser is split out from :func:`main` so it can be unit-tested directly.
 """
 
 from __future__ import annotations
@@ -12,8 +12,18 @@ import json
 import sys
 from collections.abc import Sequence
 
-from sonobase.config import Config
+import numpy as np
+
+from sonobase.config import Config, MaskConfig
+from sonobase.features.logmel import LogMelSpectrogram
+from sonobase.masking import build_masker
+from sonobase.utils.io import read_wav, save_array
 from sonobase.version import __version__
+
+
+def _synthetic_tone(sample_rate: int, seconds: float = 1.0, freq: float = 440.0) -> np.ndarray:
+    t = np.arange(int(seconds * sample_rate), dtype=np.float32) / sample_rate
+    return (0.5 * np.sin(2 * np.pi * freq * t)).astype(np.float32)
 
 
 def _cmd_info(args: argparse.Namespace) -> int:
@@ -22,20 +32,59 @@ def _cmd_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_features(args: argparse.Namespace) -> int:
+    extractor = LogMelSpectrogram(n_mels=args.n_mels, sample_rate=args.sample_rate)
+    if args.input:
+        signal, sr = read_wav(args.input)
+        print(f"loaded {args.input}: {len(signal)} samples @ {sr} Hz")
+    else:
+        signal = _synthetic_tone(args.sample_rate)
+        print("no --input given; using a 1s 440 Hz tone")
+    feats = extractor(signal)
+    print(f"log-mel shape: {feats.shape}  range: [{feats.min():.2f}, {feats.max():.2f}]")
+    if args.output:
+        save_array(args.output, feats)
+        print(f"saved features to {args.output}")
+    return 0
+
+
+def _cmd_mask_demo(args: argparse.Namespace) -> int:
+    config = MaskConfig(strategy=args.strategy, mask_ratio=args.mask_ratio)
+    spec = np.zeros((args.n_mels, args.frames), dtype=np.float32)
+    masker = build_masker(config, rng=np.random.default_rng(args.seed))
+    result = masker(spec)
+    print(f"strategy      : {args.strategy}")
+    print(f"patch grid    : {result.grid[0]} x {result.grid[1]} = {result.num_patches} patches")
+    print(f"masked patches: {result.num_masked}")
+    print(f"mask ratio    : {result.mask_ratio:.3f}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sonobase",
         description="Self-supervised audio representation learning toolkit.",
     )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"sonobase {__version__}",
-    )
+    parser.add_argument("--version", action="version", version=f"sonobase {__version__}")
     sub = parser.add_subparsers(dest="command")
 
     p_info = sub.add_parser("info", help="print version and default configuration")
     p_info.set_defaults(func=_cmd_info)
+
+    p_feat = sub.add_parser("features", help="extract a log-mel spectrogram")
+    p_feat.add_argument("--input", help="input WAV file (defaults to a synthetic tone)")
+    p_feat.add_argument("--output", help="write the features to this .npy file")
+    p_feat.add_argument("--n-mels", type=int, default=64)
+    p_feat.add_argument("--sample-rate", type=int, default=16000)
+    p_feat.set_defaults(func=_cmd_features)
+
+    p_mask = sub.add_parser("mask-demo", help="show masking statistics for a spectrogram")
+    p_mask.add_argument("--strategy", default="random", choices=["random", "block", "timefreq"])
+    p_mask.add_argument("--mask-ratio", type=float, default=0.75)
+    p_mask.add_argument("--n-mels", type=int, default=64)
+    p_mask.add_argument("--frames", type=int, default=96)
+    p_mask.add_argument("--seed", type=int, default=0)
+    p_mask.set_defaults(func=_cmd_mask_demo)
 
     return parser
 
