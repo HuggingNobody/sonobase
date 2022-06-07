@@ -45,3 +45,18 @@ jobs:
       - run: pip install -e ".[dev]"
       - name: Run tests
         run: pytest -q --cov=sonobase --cov-report=term-missing
+
+  torch-test:
+    name: tests (with torch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - name: Install CPU PyTorch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - name: Run full test suite
+        run: pytest -q
