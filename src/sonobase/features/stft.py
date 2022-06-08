@@ -43,7 +43,14 @@ def frame_signal(
     if hop_length < 1:
         raise ValueError("hop_length must be positive")
     if center:
-        signal = np.pad(signal, frame_length // 2, mode=pad_mode)  # type: ignore[call-overload]
+        pad = frame_length // 2
+        # ``reflect`` padding needs at least ``pad + 1`` samples; for very short
+        # clips fall back to zero padding instead of erroring out.
+        mode = pad_mode if signal.shape[0] > pad else "constant"
+        signal = np.pad(signal, pad, mode=mode)  # type: ignore[call-overload]
+    # Guarantee at least one full frame even for tiny inputs.
+    if signal.shape[0] < frame_length:
+        signal = np.pad(signal, (0, frame_length - signal.shape[0]), mode="constant")
     windows = np.lib.stride_tricks.sliding_window_view(signal, frame_length)
     return np.ascontiguousarray(windows[::hop_length])
 

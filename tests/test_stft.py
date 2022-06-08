@@ -31,6 +31,20 @@ def test_frame_signal_rejects_2d():
         frame_signal(np.zeros((2, 10), dtype=np.float32), 4, 2)
 
 
+def test_frame_signal_handles_short_input():
+    # signal much shorter than one frame should still yield a full frame
+    short = np.ones(50, dtype=np.float32)
+    frames = frame_signal(short, frame_length=400, hop_length=160, center=True)
+    assert frames.shape[1] == 400
+    assert frames.shape[0] >= 1
+
+
+def test_stft_handles_short_input():
+    spec = stft(np.ones(10, dtype=np.float32), n_fft=400, hop_length=160)
+    assert spec.shape[0] == 201
+    assert np.all(np.isfinite(spec))
+
+
 def test_stft_frequency_bins():
     sig = np.random.default_rng(0).standard_normal(4000).astype(np.float32)
     spec = stft(sig, n_fft=400, hop_length=160)
