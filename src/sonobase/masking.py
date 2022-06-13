@@ -31,7 +31,7 @@ def patch_grid_shape(
 
 
 def _masked_count(num_patches: int, mask_ratio: float) -> int:
-    return int(mask_ratio * num_patches)
+    return int(round(mask_ratio * num_patches))
 
 
 @dataclass
