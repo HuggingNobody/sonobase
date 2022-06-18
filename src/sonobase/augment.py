@@ -129,7 +129,8 @@ def mixup(
 ) -> tuple[Array, float]:
     """Convex combination of two spectrograms; returns ``(mixed, lambda)``."""
     rng = rng or np.random.default_rng()
-    lam = float(rng.beta(alpha, alpha))
+    lam = float(rng.beta(alpha, alpha)) if alpha > 0.0 else 1.0
+    lam = min(1.0, max(0.0, lam))  # guard against degenerate alpha
     mixed = lam * np.asarray(spec_a, dtype=np.float32) + (1.0 - lam) * np.asarray(
         spec_b, dtype=np.float32
     )
