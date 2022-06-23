@@ -94,15 +94,19 @@ class MaskedSpectrogramAutoencoder(nn.Module):
             tokens = block(tokens)
         return self.enc_norm(tokens), mask, ids_restore, grid
 
-    def forward_decoder(
-        self, latent: torch.Tensor, ids_restore: torch.Tensor, grid: tuple[int, int]
-    ) -> torch.Tensor:
-        x = self.decoder_embed(latent)
+    def _restore_tokens(self, x: torch.Tensor, ids_restore: torch.Tensor) -> torch.Tensor:
+        """Re-insert learnable mask tokens and unshuffle back to patch order."""
         b, kept, d = x.shape
         n = ids_restore.shape[1]
         mask_tokens = self.mask_token.expand(b, n - kept, -1)
         x = torch.cat([x, mask_tokens], dim=1)
-        x = torch.gather(x, 1, ids_restore.unsqueeze(-1).expand(-1, -1, d))
+        return torch.gather(x, 1, ids_restore.unsqueeze(-1).expand(-1, -1, d))
+
+    def forward_decoder(
+        self, latent: torch.Tensor, ids_restore: torch.Tensor, grid: tuple[int, int]
+    ) -> torch.Tensor:
+        x = self.decoder_embed(latent)
+        x = self._restore_tokens(x, ids_restore)
         pos = build_2d_sincos_pos_embed(self.config.decoder_dim, *grid)
         x = x + pos.to(x.device, x.dtype).unsqueeze(0)
         for block in self.dec_blocks:
