@@ -37,3 +37,6 @@ htmlcov/
 checkpoints/
 runs/
 !tests/**/*.npy
+
+# local sandbox uv cache
+.uvcache/
