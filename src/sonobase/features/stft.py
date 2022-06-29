@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from sonobase.types import Array
+from sonobase._typing import Array
 
 
 def hann_window(win_length: int) -> Array:

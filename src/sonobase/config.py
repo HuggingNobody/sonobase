@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, TypeVar
 
-from sonobase.types import PathLike
+from sonobase._typing import PathLike
 
 _T = TypeVar("_T")
 

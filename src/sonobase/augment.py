@@ -11,7 +11,7 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-from sonobase.types import Array
+from sonobase._typing import Array
 
 
 @runtime_checkable

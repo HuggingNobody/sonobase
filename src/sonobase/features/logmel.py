@@ -11,10 +11,10 @@ from dataclasses import replace
 
 import numpy as np
 
+from sonobase._typing import Array
 from sonobase.config import FeatureConfig
 from sonobase.features.melscale import mel_filterbank
 from sonobase.features.stft import hann_window, magnitude_spectrogram
-from sonobase.types import Array
 
 
 class LogMelSpectrogram:

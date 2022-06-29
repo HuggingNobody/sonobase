@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from sonobase.types import Array
+from sonobase._typing import Array
 
 # Slaney mel-scale break-point constants.
 _F_SP = 200.0 / 3.0
