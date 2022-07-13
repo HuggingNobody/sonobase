@@ -60,9 +60,7 @@ class ContrastiveAudioModel(nn.Module):
         self.config = config
         self.temperature = temperature
         self.encoder = encoder or SpectrogramTransformer(config)
-        self.projector = ProjectionHead(
-            self.encoder.embed_dim, config.proj_hidden, config.proj_dim
-        )
+        self.projector = ProjectionHead(self.encoder.embed_dim, config.proj_hidden, config.proj_dim)
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:
         """Backbone embedding used for downstream tasks."""
