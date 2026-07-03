@@ -8,7 +8,7 @@ metadata format.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from sonobase.types import PathLike
@@ -51,7 +51,7 @@ def write_manifest(path: PathLike, entries: list[ManifestEntry]) -> None:
     """Write entries to ``path`` as JSON lines, flattening ``extra``."""
     with open(path, "w", encoding="utf-8") as fh:
         for entry in entries:
-            row = {"path": entry.path}
+            row: dict[str, object] = {"path": entry.path}
             if entry.label is not None:
                 row["label"] = entry.label
             if entry.duration is not None:
