@@ -50,6 +50,9 @@ sonobase = "sonobase.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+sonobase = ["py.typed"]
+
 [tool.mypy]
 files = ["src"]
 mypy_path = "src"
