@@ -206,9 +206,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_mae.add_argument("--mask-ratio", type=float, default=0.75)
     p_mae.set_defaults(func=_cmd_pretrain_mae)
 
-    p_con = sub.add_parser(
-        "pretrain-contrastive", help="contrastive pretraining (needs torch)"
-    )
+    p_con = sub.add_parser("pretrain-contrastive", help="contrastive pretraining (needs torch)")
     _add_pretrain_args(p_con)
     p_con.add_argument("--temperature", type=float, default=0.2)
     p_con.set_defaults(func=_cmd_pretrain_contrastive)

@@ -31,9 +31,7 @@ def build_2d_sincos_pos_embed(dim: int, grid_h: int, grid_w: int) -> torch.Tenso
     """Row-major ``(grid_h * grid_w, dim)`` 2D sine-cosine positional embedding."""
     if dim % 4 != 0:
         raise ValueError("embed_dim must be divisible by 4 for 2D sincos embeddings")
-    gy, gx = torch.meshgrid(
-        torch.arange(grid_h), torch.arange(grid_w), indexing="ij"
-    )
+    gy, gx = torch.meshgrid(torch.arange(grid_h), torch.arange(grid_w), indexing="ij")
     emb_h = _sincos_1d(dim // 2, gy.reshape(-1))
     emb_w = _sincos_1d(dim // 2, gx.reshape(-1))
     return torch.cat([emb_h, emb_w], dim=1)
