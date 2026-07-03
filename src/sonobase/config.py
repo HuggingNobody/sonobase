@@ -7,7 +7,13 @@ without importing PyTorch.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from dataclasses import asdict, dataclass, field, fields
+from typing import Any, Mapping, TypeVar
+
+from sonobase.types import PathLike
+
+_T = TypeVar("_T")
 
 
 @dataclass
@@ -117,4 +123,67 @@ class TrainConfig:
             raise ValueError("temperature must be positive")
 
 
-__all__ = ["FeatureConfig", "MaskConfig", "ModelConfig", "TrainConfig"]
+def _from_mapping(cls: type[_T], data: Mapping[str, Any]) -> _T:
+    """Build a dataclass from a mapping, ignoring unknown keys.
+
+    Tuples are reconstructed from JSON lists so that ``betas`` survives a
+    round-trip through :func:`json.dumps`.
+    """
+
+    known = {f.name for f in fields(cls)}  # type: ignore[arg-type]
+    kwargs: dict[str, Any] = {}
+    for key, value in data.items():
+        if key not in known:
+            continue
+        kwargs[key] = tuple(value) if isinstance(value, list) else value
+    return cls(**kwargs)
+
+
+@dataclass
+class Config:
+    """Top-level configuration bundling every sub-config.
+
+    This is the object serialized to / from JSON and printed by ``sonobase
+    info``.
+    """
+
+    feature: FeatureConfig = field(default_factory=FeatureConfig)
+    mask: MaskConfig = field(default_factory=MaskConfig)
+    model: ModelConfig = field(default_factory=ModelConfig)
+    train: TrainConfig = field(default_factory=TrainConfig)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "feature": asdict(self.feature),
+            "mask": asdict(self.mask),
+            "model": asdict(self.model),
+            "train": asdict(self.train),
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Config:
+        return cls(
+            feature=_from_mapping(FeatureConfig, data.get("feature", {})),
+            mask=_from_mapping(MaskConfig, data.get("mask", {})),
+            model=_from_mapping(ModelConfig, data.get("model", {})),
+            train=_from_mapping(TrainConfig, data.get("train", {})),
+        )
+
+    def save_json(self, path: PathLike) -> None:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(self.to_dict(), fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+
+    @classmethod
+    def load_json(cls, path: PathLike) -> Config:
+        with open(path, encoding="utf-8") as fh:
+            return cls.from_dict(json.load(fh))
+
+
+__all__ = [
+    "Config",
+    "FeatureConfig",
+    "MaskConfig",
+    "ModelConfig",
+    "TrainConfig",
+]
