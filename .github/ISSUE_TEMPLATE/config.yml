@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用讨论 (Discussions)
+    url: https://github.com/HuggingNobody/sonobase/discussions
+    about: 使用问题、方案讨论请优先在 Discussions 中提出。
