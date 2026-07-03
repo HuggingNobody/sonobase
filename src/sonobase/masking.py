@@ -13,8 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from sonobase._typing import Array
 from sonobase.config import MaskConfig
-from sonobase.types import Array
 
 
 def patch_grid_shape(

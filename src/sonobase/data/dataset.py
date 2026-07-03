@@ -7,10 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
+from sonobase._typing import Array, PathLike
 from sonobase.augment import Transform
 from sonobase.data.manifest import ManifestEntry
 from sonobase.features.logmel import LogMelSpectrogram
-from sonobase.types import Array, PathLike
 from sonobase.utils.io import read_wav
 
 

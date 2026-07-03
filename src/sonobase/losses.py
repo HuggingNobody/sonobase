@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from sonobase.types import Array
+from sonobase._typing import Array
 
 
 def _l2_normalize(x: Array, axis: int = -1, eps: float = 1e-8) -> Array:

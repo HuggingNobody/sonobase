@@ -11,7 +11,7 @@ import wave
 
 import numpy as np
 
-from sonobase.types import Array, PathLike
+from sonobase._typing import Array, PathLike
 
 
 def read_wav(path: PathLike) -> tuple[Array, int]:

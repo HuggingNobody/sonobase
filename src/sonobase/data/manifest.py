@@ -11,7 +11,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sonobase.types import PathLike
+from sonobase._typing import PathLike
 
 
 @dataclass
