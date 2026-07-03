@@ -10,7 +10,9 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-"tests/*" = ["B011"]
+# tests use `pytest.importorskip(...)` before importing optional-dep modules,
+# which legitimately puts imports after a statement (E402).
+"tests/*" = ["B011", "E402"]
 "examples/*" = ["B007"]
 
 [lint.isort]
