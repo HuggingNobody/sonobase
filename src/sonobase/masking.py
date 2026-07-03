@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from sonobase.config import MaskConfig
 from sonobase.types import Array
 
 
@@ -88,3 +89,120 @@ class RandomPatchMask:
             chosen = self.rng.choice(n, size=k, replace=False)
             flat[chosen] = True
         return MaskResult(mask=flat.reshape(grid), grid=grid)
+
+
+class BlockMask:
+    """Mask contiguous rectangular blocks of patches.
+
+    Structured masking makes the reconstruction task harder than i.i.d. random
+    masking because whole regions disappear at once. Blocks of a random size in
+    ``[min_block, max_block]`` per side are placed until the target ratio is
+    reached.
+    """
+
+    def __init__(
+        self,
+        mask_ratio: float = 0.6,
+        patch_freq: int = 16,
+        patch_time: int = 16,
+        *,
+        min_block: int = 3,
+        max_block: int = 6,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        if not 0.0 <= mask_ratio < 1.0:
+            raise ValueError("mask_ratio must lie in [0, 1)")
+        if min_block > max_block:
+            raise ValueError("min_block must not exceed max_block")
+        self.mask_ratio = mask_ratio
+        self.patch_freq = patch_freq
+        self.patch_time = patch_time
+        self.min_block = min_block
+        self.max_block = max_block
+        self.rng = rng or np.random.default_rng()
+
+    def __call__(self, spec: Array) -> MaskResult:
+        grid = patch_grid_shape(spec.shape, self.patch_freq, self.patch_time)
+        nf, nt = grid
+        target = _masked_count(nf * nt, self.mask_ratio)
+        mask = np.zeros(grid, dtype=bool)
+        # Cap the number of placements so we always terminate.
+        for _ in range(4 * (nf * nt) + 1):
+            if int(mask.sum()) >= target:
+                break
+            bf = int(self.rng.integers(self.min_block, self.max_block + 1))
+            bt = int(self.rng.integers(self.min_block, self.max_block + 1))
+            f0 = int(self.rng.integers(0, max(1, nf - bf + 1)))
+            t0 = int(self.rng.integers(0, max(1, nt - bt + 1)))
+            mask[f0 : f0 + bf, t0 : t0 + bt] = True
+        return MaskResult(mask=mask, grid=grid)
+
+
+class TimeFrequencyMask:
+    """Mask whole patch rows (frequency bands) and columns (time steps).
+
+    A coarse, SpecAugment-flavoured structured mask defined on the patch grid.
+    """
+
+    def __init__(
+        self,
+        mask_ratio: float = 0.5,
+        patch_freq: int = 16,
+        patch_time: int = 16,
+        *,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        if not 0.0 <= mask_ratio < 1.0:
+            raise ValueError("mask_ratio must lie in [0, 1)")
+        self.mask_ratio = mask_ratio
+        self.patch_freq = patch_freq
+        self.patch_time = patch_time
+        self.rng = rng or np.random.default_rng()
+
+    def __call__(self, spec: Array) -> MaskResult:
+        grid = patch_grid_shape(spec.shape, self.patch_freq, self.patch_time)
+        nf, nt = grid
+        mask = np.zeros(grid, dtype=bool)
+        # Split the budget between rows and columns.
+        n_rows = int(self.rng.integers(0, nf + 1))
+        rows = self.rng.choice(nf, size=n_rows, replace=False) if n_rows else np.array([], dtype=int)
+        mask[rows, :] = True
+        target = _masked_count(nf * nt, self.mask_ratio)
+        cols_order = self.rng.permutation(nt)
+        for c in cols_order:
+            if int(mask.sum()) >= target:
+                break
+            mask[:, c] = True
+        return MaskResult(mask=mask, grid=grid)
+
+
+def build_masker(
+    config: MaskConfig,
+    *,
+    rng: np.random.Generator | None = None,
+) -> RandomPatchMask | BlockMask | TimeFrequencyMask:
+    """Construct the masking strategy named by ``config.strategy``."""
+    if config.strategy == "random":
+        return RandomPatchMask(config.mask_ratio, config.patch_freq, config.patch_time, rng=rng)
+    if config.strategy == "block":
+        return BlockMask(
+            config.mask_ratio,
+            config.patch_freq,
+            config.patch_time,
+            min_block=config.min_block,
+            max_block=config.max_block,
+            rng=rng,
+        )
+    if config.strategy == "timefreq":
+        return TimeFrequencyMask(config.mask_ratio, config.patch_freq, config.patch_time, rng=rng)
+    raise ValueError(f"unknown masking strategy: {config.strategy!r}")  # pragma: no cover
+
+
+__all__ = [
+    "BlockMask",
+    "MaskResult",
+    "RandomPatchMask",
+    "TimeFrequencyMask",
+    "build_masker",
+    "patch_grid_shape",
+]
