@@ -44,6 +44,9 @@ Homepage = "https://github.com/HuggingNobody/sonobase"
 Repository = "https://github.com/HuggingNobody/sonobase"
 Issues = "https://github.com/HuggingNobody/sonobase/issues"
 
+[project.scripts]
+sonobase = "sonobase.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
